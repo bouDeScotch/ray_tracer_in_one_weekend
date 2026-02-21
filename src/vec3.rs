@@ -1,0 +1,99 @@
+use std::ops::{Add, Div, Mul, Neg, Sub};
+
+#[derive(Clone, Copy)]
+pub struct Vec3 {
+    coords: [f64; 3],
+}
+
+impl Vec3 {
+    pub fn x(&self) -> f64 {
+        self.coords[0]
+    }
+    pub fn y(&self) -> f64 {
+        self.coords[1]
+    }
+    pub fn z(&self) -> f64 {
+        self.coords[2]
+    }
+
+    pub fn new(x: f64, y: f64, z: f64) -> Self {
+        Vec3 { coords: [x, y, z] }
+    }
+
+    pub fn length(&self) -> f64 {
+        self.length_squared().sqrt()
+    }
+
+    pub fn length_squared(&self) -> f64 {
+        self.x() * self.x() + self.y() * self.y() + self.z() * self.z()
+    }
+
+    pub fn unit_vector(&self) -> Vec3 {
+        *self / self.length()
+    }
+
+    pub fn cross(&self, rhs: Vec3) -> Vec3 {
+        Vec3 {
+            coords: [
+                self.y() * rhs.z() - self.z() * rhs.y(),
+                self.z() * rhs.x() - self.x() * rhs.z(),
+                self.x() * rhs.y() - self.y() * rhs.x(),
+            ],
+        }
+    }
+
+    pub fn dot(&self, rhs: Vec3) -> f64 {
+        self.x() * rhs.x() + self.y() * rhs.y() + self.z() * rhs.z()
+    }
+}
+
+impl std::fmt::Debug for Vec3 {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "Vec3({}, {}, {})", self.x(), self.y(), self.z())
+    }
+}
+
+impl Add for Vec3 {
+    type Output = Vec3;
+    fn add(self, rhs: Vec3) -> Vec3 {
+        Vec3 {
+            coords: [self.x() + rhs.x(), self.y() + rhs.y(), self.z() + rhs.z()],
+        }
+    }
+}
+
+impl Mul<f64> for Vec3 {
+    type Output = Vec3;
+    fn mul(self, rhs: f64) -> Vec3 {
+        Vec3 {
+            coords: [self.x() * rhs, self.y() * rhs, self.z() * rhs],
+        }
+    }
+}
+
+impl Sub for Vec3 {
+    type Output = Vec3;
+    fn sub(self, rhs: Vec3) -> Vec3 {
+        Vec3 {
+            coords: [self.x() - rhs.x(), self.y() - rhs.y(), self.z() - rhs.z()],
+        }
+    }
+}
+
+impl Neg for Vec3 {
+    type Output = Vec3;
+    fn neg(self) -> Vec3 {
+        Vec3 {
+            coords: [-self.x(), -self.y(), -self.z()],
+        }
+    }
+}
+
+impl Div<f64> for Vec3 {
+    type Output = Vec3;
+    fn div(self, rhs: f64) -> Vec3 {
+        self * (1.0 / rhs)
+    }
+}
+
+pub type Point3 = Vec3;
