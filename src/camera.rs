@@ -103,9 +103,15 @@ impl Camera {
         // This is overkill and probably won't make a change but I'll see
         // Update : It looks cleaner with the right std value.
         // Idea taken from this article : https://www.researchgate.net/publication/244986797_A_Pixel_Is_Not_A_Little_Square_A_Pixel_Is_Not_A_Little_Square_A_Pixel_Is_Not_A_Little_Square
-        
+
+        /*
+        It is actually very expensive, so I'll keep the standard one for now at least
         let x = gaussian_sample(0.2);
         let y = gaussian_sample(0.2);
+        */
+
+        let x = random_f64_range(-0.5, 0.5);
+        let y = random_f64_range(-0.5, 0.5);
 
         Vec3::new(x, y, 0.0)
     }

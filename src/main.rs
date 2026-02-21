@@ -26,7 +26,7 @@ fn main() {
     let mut cam = Camera::default();
     cam.aspect_ratio = 16.0 / 9.0;
     cam.image_width = 800;
-    cam.sample_per_pixels = 10;
+    cam.sample_per_pixels = 100;
 
     cam.render(&world);
 }
