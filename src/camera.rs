@@ -11,6 +11,7 @@ pub struct Camera {
     pub aspect_ratio: f64,
     pub image_width: usize,
     pub sample_per_pixels: usize,
+    pub max_depth: usize,
     pixel_sample_scale: f64,
     image_height: usize,
     center: Point3,
@@ -36,7 +37,7 @@ impl Camera {
                 let mut pixel_color = Color::new(0.0, 0.0, 0.0);
                 for _ in 0..self.sample_per_pixels {
                     let r = self.get_ray(i, j);
-                    pixel_color += Self::ray_color(&r, world);
+                    pixel_color += Self::ray_color(&r, world, self.max_depth);
                 }
                 write_color(&mut out, pixel_color * self.pixel_sample_scale);
             }
@@ -68,17 +69,22 @@ impl Camera {
         self.pixel_sample_scale = 1.0 / (self.sample_per_pixels as f64);
     }
 
-    fn ray_color(ray: &Ray, world: &(impl Hittable + 'static)) -> Color {
+    fn ray_color(ray: &Ray, world: &(impl Hittable + 'static), depth: usize) -> Color {
+        if depth <= 0 {
+            return Color::new(0.0, 0.0,0.0);
+        }
+        
         let mut rec = HitRecord::default();
         if world.hit(
             ray,
             &Interval {
-                min: 0.0,
+                min: 1e-5,
                 max: INFINITY,
             },
             &mut rec,
         ) {
-            (rec.normal + Color::new(1.0, 1.0, 1.0)) * 0.5
+            let direction = rec.normal + Vec3::random_unit_vector();
+            0.7 * Self::ray_color(&Ray::new(rec.point, direction), world, depth - 1)
         } else {
             let unit_direction = ray.direction().unit_vector();
             let a = (unit_direction.y() + 1.0) * 0.5;

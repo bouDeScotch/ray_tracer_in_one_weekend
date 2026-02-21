@@ -1,4 +1,5 @@
 use std::ops::{Add, AddAssign, Div, Mul, Neg, Sub};
+use crate::rtweekend::{random_f64, random_f64_range};
 
 #[derive(Clone, Copy)]
 pub struct Vec3 {
@@ -16,7 +17,7 @@ impl Vec3 {
         self.coords[2]
     }
 
-    pub fn new(x: f64, y: f64, z: f64) -> Self {
+    pub const fn new(x: f64, y: f64, z: f64) -> Self {
         Vec3 { coords: [x, y, z] }
     }
 
@@ -44,6 +45,37 @@ impl Vec3 {
 
     pub fn dot(&self, rhs: Vec3) -> f64 {
         self.x() * rhs.x() + self.y() * rhs.y() + self.z() * rhs.z()
+    }
+
+    pub fn random() -> Self {
+        Self::new(random_f64(), random_f64(), random_f64())
+    }
+
+    pub fn random_range(min: f64, max: f64) -> Self {
+        Self::new(
+            random_f64_range(min, max), 
+            random_f64_range(min, max), 
+            random_f64_range(min, max)
+        )
+    }
+
+    pub fn random_unit_vector() -> Vec3 {
+        loop {
+            let in_cube = Self::random_range(-1.0, 1.0);
+            let len_sq = in_cube.length_squared();
+            if len_sq < 1.0 && len_sq > 1e-100 {
+                return in_cube.unit_vector();
+            }
+        }
+    }   
+
+    pub fn random_on_hemisphere(normal: &Vec3) -> Vec3 {
+        let on_unit_sphere = Self::random_unit_vector();
+        if on_unit_sphere.dot(*normal) > 0.0 {
+            on_unit_sphere
+        } else {
+            -on_unit_sphere
+        }
     }
 }
 
