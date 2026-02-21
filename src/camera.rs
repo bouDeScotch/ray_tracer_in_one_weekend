@@ -1,9 +1,17 @@
-use crate::{HitRecord, Hittable, Interval, color::Color, ray::Ray, rtweekend::INFINITY, vec3::{Point3, Vec3}, color::write_color};
+use crate::{
+    HitRecord, Hittable, Interval,
+    color::{Color, write_color},
+    ray::Ray,
+    rtweekend::{INFINITY, gaussian_sample, random_f64_range},
+    vec3::{Point3, Vec3},
+};
 
 #[derive(Clone, Default, Debug)]
 pub struct Camera {
     pub aspect_ratio: f64,
     pub image_width: usize,
+    pub sample_per_pixels: usize,
+    pixel_sample_scale: f64,
     image_height: usize,
     center: Point3,
     pixel00_loc: Point3,
@@ -16,18 +24,21 @@ impl Camera {
         self.initialize();
 
         let mut out = String::new();
-        out.push_str(&format!("P3\n{} {}\n255\n", self.image_width, self.image_height));
+        out.push_str(&format!(
+            "P3\n{} {}\n255\n",
+            self.image_width, self.image_height
+        ));
         println!("{:?}", self);
 
         for j in 0..=self.image_height {
             eprint!("\rScanlines remaining : {} \n", self.image_height - j);
             for i in 0..self.image_width {
-                let pixel_loc = self.pixel00_loc + self.delta_u * (i as f64) + self.delta_v * (j as f64);
-                let ray_direction = pixel_loc - self.center;
-                let ray = Ray::new(self.center, ray_direction);
-
-                let pixel_color = Self::ray_color(&ray, world);
-                write_color(&mut out, pixel_color);
+                let mut pixel_color = Color::new(0.0, 0.0, 0.0);
+                for _ in 0..self.sample_per_pixels {
+                    let r = self.get_ray(i, j);
+                    pixel_color += Self::ray_color(&r, world);
+                }
+                write_color(&mut out, pixel_color * self.pixel_sample_scale);
             }
         }
         // In the guide I'm following, the output is written to stdout then redirected to a file. Because I don't know how to access stdout in Rust anyway,
@@ -39,7 +50,8 @@ impl Camera {
         self.image_height = (self.image_width as f64 / self.aspect_ratio) as usize;
         let focal_length: f64 = 1.0;
         let viewport_height: f64 = 2.0;
-        let viewport_width: f64 = viewport_height * (self.image_width as f64 / self.image_height as f64);
+        let viewport_width: f64 =
+            viewport_height * (self.image_width as f64 / self.image_height as f64);
         self.center = Vec3::new(0.0, 0.0, 0.0);
 
         let viewport_u = Vec3::new(viewport_width, 0.0, 0.0);
@@ -49,21 +61,52 @@ impl Camera {
         self.delta_u = viewport_u / (self.image_width - 1) as f64;
         self.delta_v = viewport_v / (self.image_height - 1) as f64;
 
-        let viewport_upper_left = self.center
-            - Vec3::new(0.0, 0.0, focal_length)
-            - viewport_u / 2.0
-            - viewport_v / 2.0;
+        let viewport_upper_left =
+            self.center - Vec3::new(0.0, 0.0, focal_length) - viewport_u / 2.0 - viewport_v / 2.0;
         self.pixel00_loc = viewport_upper_left + self.delta_u * 0.5 + self.delta_v * 0.5;
+
+        self.pixel_sample_scale = 1.0 / (self.sample_per_pixels as f64);
     }
 
     fn ray_color(ray: &Ray, world: &(impl Hittable + 'static)) -> Color {
         let mut rec = HitRecord::default();
-        if world.hit(ray, &Interval{min: 0.0, max: INFINITY}, &mut rec) {
+        if world.hit(
+            ray,
+            &Interval {
+                min: 0.0,
+                max: INFINITY,
+            },
+            &mut rec,
+        ) {
             (rec.normal + Color::new(1.0, 1.0, 1.0)) * 0.5
         } else {
             let unit_direction = ray.direction().unit_vector();
             let a = (unit_direction.y() + 1.0) * 0.5;
             Color::new(1.0, 1.0, 1.0) * (1.0 - a) + Color::new(0.5, 0.7, 1.0) * a
         }
+    }
+
+    fn get_ray(&self, i: usize, j: usize) -> Ray {
+        let offset = Self::sample_area();
+        let pixel_sample = self.pixel00_loc
+            + ((i as f64 + offset.x()) * self.delta_u)
+            + ((j as f64 + offset.y()) * self.delta_v);
+        let ray_origin = self.center;
+        let ray_direction = pixel_sample - ray_origin;
+
+        return Ray::new(ray_origin, ray_direction);
+    }
+
+    fn sample_area() -> Vec3 {
+        // Generate a random offset vector to sample from different parts of the pixel.
+        // In the guide, they use a square, but I'm gonna use a gaussian because I believe it gives better results
+        // This is overkill and probably won't make a change but I'll see
+        // Update : It looks cleaner with the right std value.
+        // Idea taken from this article : https://www.researchgate.net/publication/244986797_A_Pixel_Is_Not_A_Little_Square_A_Pixel_Is_Not_A_Little_Square_A_Pixel_Is_Not_A_Little_Square
+        
+        let x = gaussian_sample(0.2);
+        let y = gaussian_sample(0.2);
+
+        Vec3::new(x, y, 0.0)
     }
 }

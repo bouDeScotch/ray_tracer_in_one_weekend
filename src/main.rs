@@ -1,15 +1,21 @@
+mod camera;
 mod color;
-mod vec3;
-mod ray;
 mod hittable;
 mod hittable_list;
-mod rtweekend;
 mod interval;
+mod ray;
+mod rtweekend;
 mod sphere;
-mod camera;
+mod vec3;
 
-use crate::{camera::Camera, hittable::{HitRecord, Hittable}, hittable_list::HittableList, interval::Interval, sphere::Sphere, vec3::{Point3}};
-
+use crate::{
+    camera::Camera,
+    hittable::{HitRecord, Hittable},
+    hittable_list::HittableList,
+    interval::Interval,
+    sphere::Sphere,
+    vec3::Point3,
+};
 
 fn main() {
     let mut world = HittableList::new();
@@ -18,8 +24,9 @@ fn main() {
 
     // Render
     let mut cam = Camera::default();
-    cam.aspect_ratio = 16.0/9.0;
+    cam.aspect_ratio = 16.0 / 9.0;
     cam.image_width = 800;
+    cam.sample_per_pixels = 10;
 
     cam.render(&world);
 }
