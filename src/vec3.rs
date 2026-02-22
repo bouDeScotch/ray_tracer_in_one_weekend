@@ -1,5 +1,5 @@
 use std::ops::{Add, AddAssign, Div, Mul, Neg, Sub};
-use crate::rtweekend::{random_f64, random_f64_range};
+use crate::{interval::Interval, rtweekend::{random_f64, random_f64_range}};
 
 #[derive(Clone, Copy)]
 pub struct Vec3 {
@@ -77,6 +77,17 @@ impl Vec3 {
             -on_unit_sphere
         }
     }
+
+    pub fn reflect(v: &Vec3, normal: &Vec3) -> Vec3 {
+        return *v - 2.0 *(*normal).dot(*v)**normal;
+    }
+
+    pub fn near_zero(&self) -> bool {
+        const THRESHOLD: f64 = 1e-10;
+        self.x() < THRESHOLD && self.x() > -THRESHOLD &&
+        self.y() < THRESHOLD && self.y() > -THRESHOLD &&
+        self.z() < THRESHOLD && self.z() > -THRESHOLD
+     }
 }
 
 impl std::fmt::Debug for Vec3 {
@@ -106,6 +117,15 @@ impl Mul<f64> for Vec3 {
         Vec3 {
             coords: [self.x() * rhs, self.y() * rhs, self.z() * rhs],
         }
+    }
+}
+
+/// Hadamard (elementwise) product, used for color attenuation
+impl Mul<Vec3> for Vec3 {
+    type Output = Vec3;
+    /// Multiplies two vectors component-wise: [a.x*b.x, a.y*b.y, a.z*b.z]
+    fn mul(self, rhs: Vec3) -> Self::Output {
+        Vec3::new(self.x()*rhs.x(), self.y()*rhs.y(), self.z()*rhs.z())
     }
 }
 

@@ -83,12 +83,17 @@ impl Camera {
             },
             &mut rec,
         ) {
-            let direction = rec.normal + Vec3::random_unit_vector();
-            0.7 * Self::ray_color(&Ray::new(rec.point, direction), world, depth - 1)
+            let mut scattered: Ray = Ray::default();
+            let mut attenuation: Color = Color::default();
+            if rec.mat.scatter(ray, &rec, &mut attenuation, &mut scattered) {
+               Self::ray_color(&scattered, world, depth-1) * attenuation
+            } else {
+                Color::default()
+            }
         } else {
             let unit_direction = ray.direction().unit_vector();
             let a = (unit_direction.y() + 1.0) * 0.5;
-            Color::new(1.0, 1.0, 1.0) * (1.0 - a) + Color::new(0.5, 0.7, 1.0) * a
+            Color::new(1.0, 1.0, 1.0) * (1.0 - a) + Color::new(0.5, 0.7, 1.0) * a // Sky's color
         }
     }
 

@@ -1,13 +1,16 @@
 use crate::interval::Interval;
+use crate::material::{Material, NoMaterial};
 use crate::ray::Ray;
 use crate::vec3::{Point3, Vec3};
+use std::sync::Arc;
 
-#[derive(Copy, Clone, Default)]
+#[derive(Clone)]
 pub struct HitRecord {
     pub point: Point3,
     pub normal: Vec3,
     pub t: f64,
     pub front_face: bool,
+    pub mat: Arc<dyn Material>,
 }
 
 impl HitRecord {
@@ -18,6 +21,10 @@ impl HitRecord {
         } else {
             -*outward_normal
         };
+    }
+
+    pub fn default() -> Self {
+        Self { point: Vec3::default(), normal: Vec3::default(), t: f64::default(), front_face: bool::default(), mat: Arc::new(NoMaterial) }
     }
 }
 

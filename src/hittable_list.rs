@@ -32,11 +32,11 @@ impl Hittable for HittableList {
                     min: (*ray_t).min,
                     max: closest_so_far,
                 },
-                &mut temp_rec,
+                &mut temp_rec
             ) {
                 hit_anything = true;
                 closest_so_far = temp_rec.t;
-                *rec = temp_rec;
+                *rec = temp_rec.clone();
             }
         }
 

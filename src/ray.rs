@@ -1,6 +1,6 @@
 use crate::vec3::{Point3, Vec3};
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Default)]
 pub struct Ray {
     origin: Vec3,
     direction: Vec3,
