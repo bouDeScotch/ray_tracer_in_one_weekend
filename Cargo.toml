@@ -5,6 +5,10 @@ edition = "2024"
 
 [dependencies]
 rand = { version = "0.8", features = ["small_rng"] }
+rayon = "1.10"
+serde = { version = "1.0.228", features = ["derive"]}
+toml = "1.0.3"
+image = "0.25"
 
 [profile.release]
 debug = true

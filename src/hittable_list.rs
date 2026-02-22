@@ -4,11 +4,11 @@ use crate::{
 };
 
 pub struct HittableList {
-    pub objects: Vec<Box<dyn Hittable>>,
+    pub objects: Vec<Box<dyn Hittable + Send + Sync>>,
 }
 
 impl HittableList {
-    pub fn add(&mut self, object: impl Hittable + 'static) {
+    pub fn add(&mut self, object: impl Hittable + Sync + Send + 'static) {
         self.objects.push(Box::new(object));
     }
 

@@ -1,5 +1,5 @@
 use crate::{
-    color::Color, hittable::HitRecord, interval::Interval, ray::Ray, rtweekend::random_f64,
+    color::Color, hittable::HitRecord, ray::Ray, rtweekend::random_f64,
     vec3::Vec3,
 };
 
@@ -44,7 +44,7 @@ impl Lambertian {
 impl Material for Lambertian {
     fn scatter(
         &self,
-        r_in: &Ray,
+        _r_in: &Ray,
         rec: &HitRecord,
         attenuation: &mut Color,
         scattered: &mut Ray,

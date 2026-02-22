@@ -44,3 +44,10 @@ impl HitRecord {
 pub trait Hittable {
     fn hit(&self, ray: &Ray, ray_t: &Interval, rec: &mut HitRecord) -> bool;
 }
+
+
+impl Hittable for Box<dyn Hittable + Sync + Send> {
+    fn hit(&self, ray: &Ray, ray_t: &Interval, rec: &mut HitRecord) -> bool {
+        self.as_ref().hit(ray, ray_t, rec)
+    }
+}

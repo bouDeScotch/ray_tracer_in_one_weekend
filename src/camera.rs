@@ -2,20 +2,25 @@ use crate::{
     HitRecord, Hittable, Interval,
     color::{Color, write_color},
     ray::Ray,
-    rtweekend::{INFINITY, degrees_to_radians, gaussian_sample, random_f64_range},
+    rtweekend::{INFINITY, degrees_to_radians, random_f64_range},
     vec3::{Point3, Vec3},
 };
+use std::time::Instant;
+use image::ImageBuffer;
+use rayon::prelude::*;
 
 #[derive(Clone, Default, Debug)]
 pub struct Camera {
     pub aspect_ratio: f64,
     pub image_width: usize,
-    pub sample_per_pixels: usize,
+    pub samples_per_pixel: usize,
     pub max_depth: usize,
     pub fov: f64,
     pub look_from: Point3,
     pub look_at: Point3,
     pub vup: Vec3,
+    pub defocus_angle: f64,
+    pub focus_dist: f64,
     pixel_sample_scale: f64,
     image_height: usize,
     center: Point3,
@@ -25,10 +30,12 @@ pub struct Camera {
     u: Vec3,
     v: Vec3,
     w: Vec3,
+    defocus_disk_u: Vec3,
+    defocus_disk_v: Vec3,
 }
 
 impl Camera {
-    pub fn render(&mut self, world: &(impl Hittable + 'static)) {
+    pub fn render(&mut self, world: &(impl Hittable + Sync + 'static)) {
         self.initialize();
 
         let mut out = String::new();
@@ -38,20 +45,35 @@ impl Camera {
         ));
         println!("{:?}", self);
 
-        for j in 0..self.image_height {
-            eprint!("\rScanlines remaining : {} \n", self.image_height - j);
-            for i in 0..self.image_width {
-                let mut pixel_color = Color::new(0.0, 0.0, 0.0);
-                for _ in 0..self.sample_per_pixels {
-                    let r = self.get_ray(i, j);
-                    pixel_color += Self::ray_color(&r, world, self.max_depth);
+        let start = Instant::now();
+
+        let image_data: Vec<Vec<Color>> = (0..self.image_height)
+            .into_par_iter()
+            .map(|j| {
+                let mut scan_line = Vec::with_capacity(self.image_width);
+                
+                for i in 0..self.image_width {
+                    let mut pixel_color = Color::new(0.0, 0.0, 0.0);
+                    for _ in 0..self.samples_per_pixel {
+                        let r = self.get_ray(i, j);
+                        pixel_color += Self::ray_color(&r, world, self.max_depth);
+                    }
+                    scan_line.push(pixel_color * self.pixel_sample_scale);
                 }
-                write_color(&mut out, pixel_color * self.pixel_sample_scale);
+                scan_line
+            })
+            .collect();
+
+        let mut img = ImageBuffer::new(self.image_width as u32, self.image_height as u32);
+        for (j, scan_line) in image_data.into_iter().enumerate() {
+            for (i, color) in scan_line.into_iter().enumerate() {
+                write_color(&mut img, color, i as u32, j as u32);
             }
         }
-        // In the guide I'm following, the output is written to stdout then redirected to a file. Because I don't know how to access stdout in Rust anyway,
-        // I'm just writing to a string and I'll write that string to a file at the end. I also think it makes it easier to use, at least while coding.
-        std::fs::write("output.ppm", out).unwrap();
+
+        let total_time = start.elapsed();
+        eprintln!("\nDone! Total time: {:.2}s", total_time.as_secs_f64());
+        img.save("output.png").unwrap();  // or "output.jpg"
     }
 
     fn initialize(&mut self) {
@@ -59,10 +81,9 @@ impl Camera {
 
         self.center = self.look_from;
 
-        let focal_length: f64 = (self.look_from - self.look_at).length();
         let theta = degrees_to_radians(self.fov);
         let h = (theta/2.0).tan();
-        let viewport_height: f64 = 2.0 * h * focal_length;
+        let viewport_height: f64 = 2.0 * h * self.focus_dist;
         let viewport_width: f64 = viewport_height * (self.image_width as f64 / self.image_height as f64);
         
         self.w = (self.look_from - self.look_at).unit_vector();
@@ -76,10 +97,14 @@ impl Camera {
         self.delta_u = viewport_u / self.image_width as f64;
         self.delta_v = viewport_v / self.image_height as f64;
 
-        let viewport_upper_left = self.center - (focal_length * self.w) - viewport_u/2.0 - viewport_v/2.0;
+        let viewport_upper_left = self.center - (self.focus_dist * self.w) - viewport_u/2.0 - viewport_v/2.0;
         self.pixel00_loc = viewport_upper_left + self.delta_u * 0.5 + self.delta_v * 0.5;
 
-        self.pixel_sample_scale = 1.0 / (self.sample_per_pixels as f64);
+        self.pixel_sample_scale = 1.0 / (self.samples_per_pixel as f64);
+
+        let defocus_radius = self.focus_dist * degrees_to_radians(self.defocus_angle / 2.0).tan();
+        self.defocus_disk_u = self.u * defocus_radius;
+        self.defocus_disk_v = self.v * defocus_radius;
     }
 
     fn ray_color(ray: &Ray, world: &(impl Hittable + 'static), depth: usize) -> Color {
@@ -111,14 +136,21 @@ impl Camera {
     }
 
     fn get_ray(&self, i: usize, j: usize) -> Ray {
+        // A ray origininating from the defocus disk and directed at the randomly sampled point.
+
         let offset = Self::sample_area();
         let pixel_sample = self.pixel00_loc
             + ((i as f64 + offset.x()) * self.delta_u)
             + ((j as f64 + offset.y()) * self.delta_v);
-        let ray_origin = self.center;
+        let ray_origin = if self.defocus_angle <= 0.0 {self.center} else {self.defocus_disk_sample()};
         let ray_direction = pixel_sample - ray_origin;
 
         return Ray::new(ray_origin, ray_direction);
+    }
+
+    fn defocus_disk_sample(&self) -> Point3 {
+        let p = Vec3::random_in_unit_disk();
+        self.center + (p.x() * self.defocus_disk_u) + (p.y() * self.defocus_disk_v)
     }
 
     fn sample_area() -> Vec3 {

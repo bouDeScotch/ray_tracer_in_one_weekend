@@ -15,15 +15,15 @@ impl Default for Interval {
 }
 
 impl Interval {
-    pub fn new(min: f64, max: f64) -> Self {
+    pub fn _new(min: f64, max: f64) -> Self {
         Self { min: min, max: max }
     }
 
-    pub fn size(self) -> f64 {
+    pub fn _size(self) -> f64 {
         self.max - self.min
     }
 
-    pub fn contains(&self, x: f64) -> bool {
+    pub fn _contains(&self, x: f64) -> bool {
         x >= self.min && x <= self.max
     }
 
