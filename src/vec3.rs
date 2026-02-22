@@ -1,5 +1,8 @@
+use crate::{
+    interval::Interval,
+    rtweekend::{random_f64, random_f64_range},
+};
 use std::ops::{Add, AddAssign, Div, Mul, Neg, Sub};
-use crate::{interval::Interval, rtweekend::{random_f64, random_f64_range}};
 
 #[derive(Clone, Copy)]
 pub struct Vec3 {
@@ -53,9 +56,9 @@ impl Vec3 {
 
     pub fn random_range(min: f64, max: f64) -> Self {
         Self::new(
-            random_f64_range(min, max), 
-            random_f64_range(min, max), 
-            random_f64_range(min, max)
+            random_f64_range(min, max),
+            random_f64_range(min, max),
+            random_f64_range(min, max),
         )
     }
 
@@ -67,7 +70,7 @@ impl Vec3 {
                 return in_cube.unit_vector();
             }
         }
-    }   
+    }
 
     pub fn random_on_hemisphere(normal: &Vec3) -> Vec3 {
         let on_unit_sphere = Self::random_unit_vector();
@@ -79,22 +82,25 @@ impl Vec3 {
     }
 
     pub fn reflect(v: &Vec3, normal: &Vec3) -> Vec3 {
-        return *v - 2.0 *(*normal).dot(*v)**normal;
+        return *v - 2.0 * (*normal).dot(*v) * *normal;
     }
 
     pub fn refract(uv: &Vec3, normal: &Vec3, eta_over_eta_prime: f64) -> Vec3 {
         let cos_theta = normal.dot(-*uv).min(1.0);
-        let r_out_perp = eta_over_eta_prime * (*uv + cos_theta**normal);
+        let r_out_perp = eta_over_eta_prime * (*uv + cos_theta * *normal);
         let r_out_parallel = -(1.0 - r_out_perp.length_squared()).abs().sqrt() * *normal;
         r_out_parallel + r_out_perp
     }
 
     pub fn near_zero(&self) -> bool {
         const THRESHOLD: f64 = 1e-10;
-        self.x() < THRESHOLD && self.x() > -THRESHOLD &&
-        self.y() < THRESHOLD && self.y() > -THRESHOLD &&
-        self.z() < THRESHOLD && self.z() > -THRESHOLD
-     }
+        self.x() < THRESHOLD
+            && self.x() > -THRESHOLD
+            && self.y() < THRESHOLD
+            && self.y() > -THRESHOLD
+            && self.z() < THRESHOLD
+            && self.z() > -THRESHOLD
+    }
 }
 
 impl std::fmt::Debug for Vec3 {
@@ -132,7 +138,7 @@ impl Mul<Vec3> for Vec3 {
     type Output = Vec3;
     /// Multiplies two vectors component-wise: [a.x*b.x, a.y*b.y, a.z*b.z]
     fn mul(self, rhs: Vec3) -> Self::Output {
-        Vec3::new(self.x()*rhs.x(), self.y()*rhs.y(), self.z()*rhs.z())
+        Vec3::new(self.x() * rhs.x(), self.y() * rhs.y(), self.z() * rhs.z())
     }
 }
 

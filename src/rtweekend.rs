@@ -1,5 +1,13 @@
 use crate::interval::Interval;
-use rand::random;
+use rand::rngs::SmallRng;
+use rand::{SeedableRng, Rng};
+use std::cell::RefCell;
+
+
+thread_local! {
+    static RNG: RefCell<SmallRng> = RefCell::new(SmallRng::from_entropy());
+}
+
 
 // Constants
 pub const INFINITY: f64 = f64::INFINITY;
@@ -10,7 +18,7 @@ pub fn degrees_to_radians(degrees: f64) -> f64 {
 }
 
 pub fn random_f64() -> f64 {
-    random()
+    RNG.with(|rng| rng.borrow_mut().r#gen())
 }
 
 pub fn random_f64_interval(interval: Interval) -> f64 {

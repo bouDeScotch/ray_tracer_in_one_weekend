@@ -71,9 +71,9 @@ impl Camera {
 
     fn ray_color(ray: &Ray, world: &(impl Hittable + 'static), depth: usize) -> Color {
         if depth <= 0 {
-            return Color::new(0.0, 0.0,0.0);
+            return Color::new(0.0, 0.0, 0.0);
         }
-        
+
         let mut rec = HitRecord::default();
         if world.hit(
             ray,
@@ -86,7 +86,7 @@ impl Camera {
             let mut scattered: Ray = Ray::default();
             let mut attenuation: Color = Color::default();
             if rec.mat.scatter(ray, &rec, &mut attenuation, &mut scattered) {
-               Self::ray_color(&scattered, world, depth-1) * attenuation
+                Self::ray_color(&scattered, world, depth - 1) * attenuation
             } else {
                 Color::default()
             }

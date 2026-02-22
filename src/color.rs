@@ -1,10 +1,11 @@
 use crate::interval::Interval;
 use crate::vec3::Vec3;
+use std::fmt::Write;
 
 pub type Color = Vec3;
 
 fn linear_to_gamma(linear_component: f64) -> f64 {
-    linear_component.powf(1.0 / 2.0)
+    linear_component.sqrt()
 }
 
 pub fn write_color(out: &mut String, pixel_color: Color) {
@@ -21,5 +22,5 @@ pub fn write_color(out: &mut String, pixel_color: Color) {
     let ig: u16 = (256.0 * INTENSITY.clamp(g)) as u16;
     let ib: u16 = (256.0 * INTENSITY.clamp(b)) as u16;
 
-    out.push_str(&format!("{ir} {ig} {ib}\n"));
+    write!(out, "{ir} {ig} {ib}\n").unwrap();
 }

@@ -3,6 +3,7 @@ use crate::material::{Material, NoMaterial};
 use crate::ray::Ray;
 use crate::vec3::{Point3, Vec3};
 use std::sync::Arc;
+use std::sync::OnceLock;
 
 #[derive(Clone)]
 pub struct HitRecord {
@@ -11,6 +12,12 @@ pub struct HitRecord {
     pub t: f64,
     pub front_face: bool,
     pub mat: Arc<dyn Material>,
+}
+
+static NO_MATERIAL: OnceLock<Arc<dyn Material>> = OnceLock::new();
+
+fn no_material() -> Arc<dyn Material> {
+    NO_MATERIAL.get_or_init(|| Arc::new(NoMaterial)).clone()
 }
 
 impl HitRecord {
@@ -24,7 +31,13 @@ impl HitRecord {
     }
 
     pub fn default() -> Self {
-        Self { point: Vec3::default(), normal: Vec3::default(), t: f64::default(), front_face: bool::default(), mat: Arc::new(NoMaterial) }
+        Self {
+            point: Vec3::default(),
+            normal: Vec3::default(),
+            t: f64::default(),
+            front_face: bool::default(),
+            mat: no_material()
+        }
     }
 }
 
