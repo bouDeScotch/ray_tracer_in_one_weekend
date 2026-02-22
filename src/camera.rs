@@ -13,12 +13,18 @@ pub struct Camera {
     pub sample_per_pixels: usize,
     pub max_depth: usize,
     pub fov: f64,
+    pub look_from: Point3,
+    pub look_at: Point3,
+    pub vup: Vec3,
     pixel_sample_scale: f64,
     image_height: usize,
     center: Point3,
     pixel00_loc: Point3,
     delta_u: Vec3,
     delta_v: Vec3,
+    u: Vec3,
+    v: Vec3,
+    w: Vec3,
 }
 
 impl Camera {
@@ -32,7 +38,7 @@ impl Camera {
         ));
         println!("{:?}", self);
 
-        for j in 0..=self.image_height {
+        for j in 0..self.image_height {
             eprint!("\rScanlines remaining : {} \n", self.image_height - j);
             for i in 0..self.image_width {
                 let mut pixel_color = Color::new(0.0, 0.0, 0.0);
@@ -50,23 +56,27 @@ impl Camera {
 
     fn initialize(&mut self) {
         self.image_height = (self.image_width as f64 / self.aspect_ratio) as usize;
-        let focal_length: f64 = 1.0;
+
+        self.center = self.look_from;
+
+        let focal_length: f64 = (self.look_from - self.look_at).length();
         let theta = degrees_to_radians(self.fov);
         let h = (theta/2.0).tan();
         let viewport_height: f64 = 2.0 * h * focal_length;
-        let viewport_width: f64 =
-            viewport_height * (self.image_width as f64 / self.image_height as f64);
-        self.center = Vec3::new(0.0, 0.0, 0.0);
-
-        let viewport_u = Vec3::new(viewport_width, 0.0, 0.0);
-        let viewport_v = Vec3::new(0.0, -viewport_height, 0.0);
+        let viewport_width: f64 = viewport_height * (self.image_width as f64 / self.image_height as f64);
+        
+        self.w = (self.look_from - self.look_at).unit_vector();
+        self.u = self.vup.cross(self.w).unit_vector();
+        self.v = self.w.cross(self.u);
 
         // Compute delta vectors from pixels to pixels
-        self.delta_u = viewport_u / (self.image_width - 1) as f64;
-        self.delta_v = viewport_v / (self.image_height - 1) as f64;
+        let viewport_u = viewport_width * self.u;
+        let viewport_v = viewport_height * -self.v;
 
-        let viewport_upper_left =
-            self.center - Vec3::new(0.0, 0.0, focal_length) - viewport_u / 2.0 - viewport_v / 2.0;
+        self.delta_u = viewport_u / self.image_width as f64;
+        self.delta_v = viewport_v / self.image_height as f64;
+
+        let viewport_upper_left = self.center - (focal_length * self.w) - viewport_u/2.0 - viewport_v/2.0;
         self.pixel00_loc = viewport_upper_left + self.delta_u * 0.5 + self.delta_v * 0.5;
 
         self.pixel_sample_scale = 1.0 / (self.sample_per_pixels as f64);

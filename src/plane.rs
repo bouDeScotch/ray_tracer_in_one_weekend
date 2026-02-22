@@ -10,7 +10,11 @@ pub struct Plane {
 
 impl Hittable for Plane {
     fn hit(&self, ray: &crate::ray::Ray, ray_t: &crate::interval::Interval, rec: &mut HitRecord) -> bool {
-        let t = (ray.origin() - self.point_inside).dot(self.normal) / ray.direction().dot(self.normal);
+        let denom = ray.direction().dot(self.normal);
+        if denom.abs() < 1e-9 {
+            return false;
+        }
+        let t = (self.point_inside - ray.origin()).dot(self.normal) / denom;
         if !ray_t.surrounds(t) {
             return false;
         };
@@ -18,12 +22,7 @@ impl Hittable for Plane {
         // Update hit record
         rec.t = t;
         rec.point = ray.at(t);
-        let normal = if ray.direction().dot(self.normal) < 0.0 {
-            self.normal
-        } else {
-            -self.normal
-        };
-        rec.normal = normal;
+        rec.set_face_normal(ray, &self.normal);
         rec.mat = self.mat.clone();
 
         true
