@@ -4,7 +4,7 @@ use crate::vec3::Vec3;
 pub type Color = Vec3;
 
 fn linear_to_gamma(linear_component: f64) -> f64 {
-    linear_component.powf(1.0 / 1.0)
+    linear_component.powf(1.0 / 2.0)
 }
 
 pub fn write_color(out: &mut String, pixel_color: Color) {

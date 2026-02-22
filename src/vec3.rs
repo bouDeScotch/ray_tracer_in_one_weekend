@@ -82,6 +82,13 @@ impl Vec3 {
         return *v - 2.0 *(*normal).dot(*v)**normal;
     }
 
+    pub fn refract(uv: &Vec3, normal: &Vec3, eta_over_eta_prime: f64) -> Vec3 {
+        let cos_theta = normal.dot(-*uv).min(1.0);
+        let r_out_perp = eta_over_eta_prime * (*uv + cos_theta**normal);
+        let r_out_parallel = -(1.0 - r_out_perp.length_squared()).abs().sqrt() * *normal;
+        r_out_parallel + r_out_perp
+    }
+
     pub fn near_zero(&self) -> bool {
         const THRESHOLD: f64 = 1e-10;
         self.x() < THRESHOLD && self.x() > -THRESHOLD &&
