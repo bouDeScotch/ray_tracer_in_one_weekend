@@ -2,7 +2,7 @@ use crate::{
     HitRecord, Hittable, Interval,
     color::{Color, write_color},
     ray::Ray,
-    rtweekend::{INFINITY, gaussian_sample, random_f64_range},
+    rtweekend::{INFINITY, degrees_to_radians, gaussian_sample, random_f64_range},
     vec3::{Point3, Vec3},
 };
 
@@ -12,6 +12,7 @@ pub struct Camera {
     pub image_width: usize,
     pub sample_per_pixels: usize,
     pub max_depth: usize,
+    pub fov: f64,
     pixel_sample_scale: f64,
     image_height: usize,
     center: Point3,
@@ -50,7 +51,9 @@ impl Camera {
     fn initialize(&mut self) {
         self.image_height = (self.image_width as f64 / self.aspect_ratio) as usize;
         let focal_length: f64 = 1.0;
-        let viewport_height: f64 = 2.0;
+        let theta = degrees_to_radians(self.fov);
+        let h = (theta/2.0).tan();
+        let viewport_height: f64 = 2.0 * h * focal_length;
         let viewport_width: f64 =
             viewport_height * (self.image_width as f64 / self.image_height as f64);
         self.center = Vec3::new(0.0, 0.0, 0.0);
